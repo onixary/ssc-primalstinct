@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "ssc-primalstinct-refmap.json",
   "mixins": [
+    "WalkingFrameArmorMixin",
+    "WalkingFrameEyeHeightMixin",
     "FeralRenderFormMixin",
     "FormAttunerBlockMixin",
     "FormUtilsMixin",
@@ -14,6 +16,13 @@
     "StartBookPacketMixin"
   ],
   "client": [
+    "client.WalkingFrameAnimationMixin",
+    "client.WalkingFrameBobbingMixin",
+    "client.WalkingFrameFirstPersonMixin",
+    "client.WalkingFrameGaitChannelsMixin",
+    "client.WalkingFrameHeldItemMixin",
+    "client.WalkingFrameMouthItemMixin",
+    "client.WalkingFrameRenderMixin",
     "client.FeralModelMixin",
     "client.FeralTransformAnimationMixin",
     "client.InstinctBarRendererMixin",

@@ -1,4 +1,8 @@
 {
+  "item.ssc-primalstinct.bipedal_walking_frame": "Bipedal Walking Frame",
+  "tooltip.ssc-primalstinct.bipedal_walking_frame": "Wear in the body slot to walk upright, hold items in your hands, and wear armor in feral form.",
+  "trinkets.slot.chest.body": "Body",
+  "accessories.slot.body": "Body",
   "ssc-primalstinct.form_bat_3_feralization.model_name": "Feralized Bat",
   "ssc-primalstinct.form_axolotl_3_feralization.model_name": "Feralized Axolotl",
   "item.ssc-primalstinct.feral_crystal": "Feral Crystal",

@@ -13,6 +13,8 @@ import net.onixary.sscPrimalstinct.power.factory.RestrictHotbarPower;
 import net.onixary.sscPrimalstinct.power.factory.RestrictInventoryPower;
 import org.jetbrains.annotations.Nullable;
 
+import net.onixary.sscPrimalstinct.feral.WalkingFrame;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -112,13 +114,15 @@ public final class InventoryLockManager {
                 main = Math.max(main, power.getAllowedSlots());
             }
         }
+        boolean frame = WalkingFrame.active(player);
         boolean lockOffhand = !PowerHolderComponent.getPowers(
                 player, net.onixary.sscPrimalstinct.power.factory.LockOffhandPower.class).isEmpty();
         return new InventoryLockRule(
                 hotbar < 0 ? InventoryLockRule.HOTBAR_SIZE : hotbar,
                 main < 0 ? InventoryLockRule.MAIN_SIZE : main,
                 PowerHolderComponent.getPowers(player, RestrictInventoryPower.class).stream()
-                        .anyMatch(p -> p.isActive() && p.lockEquipment), lockOffhand);
+                        .anyMatch(p -> p.isActive() && p.lockEquipment
+                                && !(frame && WalkingFrame.onlyFormSources(player, p))), lockOffhand);
     }
 
     private static void applyRuleChange(ServerPlayerEntity player, InventoryLockRule oldRule, InventoryLockRule newRule) {

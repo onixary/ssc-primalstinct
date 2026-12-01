@@ -150,7 +150,7 @@ dependencies {
     modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}") { transitive = false }
     implementation("com.eliotlash.mclib:mclib:20")                       // geckolib 的非 mod 库依赖
     modRuntimeOnly("org.ladysnake:satin:${project.satin_version}") { transitive = false }
-    modRuntimeOnly("com.github.Virtuoel:Pehkui:${project.pehkui_version}") { transitive = false }
+    modImplementation("com.github.Virtuoel:Pehkui:${project.pehkui_version}") { transitive = false }
     modRuntimeOnly("com.github.Virtuoel:KanosConfig:${project.kanosconfig_version}") { transitive = false }  // pehkui 的库依赖
     modRuntimeOnly("me.shedaniel.cloth:cloth-config-fabric:${project.clothconfig_version}") { transitive = false }
     modRuntimeOnly("me.shedaniel.cloth:basic-math:${project.basic_math_version}")   // cloth-config 的库依赖

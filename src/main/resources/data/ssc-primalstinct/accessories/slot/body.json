@@ -1,0 +1,8 @@
+{
+  "amount": 1,
+  "operation": "set",
+  "icon": "ssc-primalstinct:gui/slots/body",
+  "validators": [
+    "accessories:tag"
+  ]
+}

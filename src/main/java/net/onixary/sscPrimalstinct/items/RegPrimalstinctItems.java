@@ -20,6 +20,7 @@ public final class RegPrimalstinctItems {
 
     private static final List<Item> GROUP_ITEMS = new ArrayList<>();
 
+    public static final Item BIPEDAL_WALKING_FRAME = register("bipedal_walking_frame", new BipedalWalkingFrameItem());
     public static final Item FERAL_CRYSTAL = register("feral_crystal", new FeralCatalystItem(false));
     public static final Item RESTORATION_DUST = register("restoration_dust", new FeralCatalystItem(true));
 

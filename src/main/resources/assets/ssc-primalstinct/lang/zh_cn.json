@@ -1,4 +1,8 @@
 {
+  "item.ssc-primalstinct.bipedal_walking_frame": "双足步行骨架",
+  "tooltip.ssc-primalstinct.bipedal_walking_frame": "装备在身体饰品栏后，四足形态可直立行走、手持物品并穿戴防具。",
+  "trinkets.slot.chest.body": "身体",
+  "accessories.slot.body": "身体",
   "ssc-primalstinct.form_bat_3_feralization.model_name": "野性化蝙蝠",
   "ssc-primalstinct.form_axolotl_3_feralization.model_name": "野性化蝾螈",
   "item.ssc-primalstinct.feral_crystal": "野性结晶",

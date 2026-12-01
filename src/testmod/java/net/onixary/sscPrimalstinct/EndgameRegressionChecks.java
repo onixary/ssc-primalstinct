@@ -44,6 +44,11 @@ import net.onixary.sscPrimalstinct.power.PrimalPowerReconciler;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
+import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
+import net.onixary.sscPrimalstinct.feral.WalkingFrame;
+import net.onixary.sscPrimalstinct.items.BipedalWalkingFrameItem;
+import net.onixary.sscPrimalstinct.items.RegPrimalstinctItems;
+import net.minecraft.entity.EquipmentSlot;
 
 /** Real server/mixin checks; run through tools/endgame-regression.init.gradle. */
 public final class EndgameRegressionChecks implements ModInitializer {
@@ -66,6 +71,7 @@ public final class EndgameRegressionChecks implements ModInitializer {
                 checkSnowyAltar(world);
                 checkInnatePrimalAbilities(server);
                 checkSscCompatibility(server);
+                if ("trinkets".equals(AccessoryUtils.nowAccessoryModID)) checkWalkingFrame(server);
                 checkFeralPresentation(server);
                 checkPortal(world);
                 checkSpent(world);
@@ -528,6 +534,78 @@ public final class EndgameRegressionChecks implements ModInitializer {
         var player = new ServerPlayerEntity(server, server.getOverworld(), new GameProfile(UUID.randomUUID(), name));
         player.networkHandler = new ServerPlayNetworkHandler(server, new ClientConnection(NetworkSide.SERVERBOUND), player);
         return player;
+    }
+
+    private void checkWalkingFrame(MinecraftServer server) {
+        var p = player(server, "FrameWearer");
+        var item = (BipedalWalkingFrameItem) RegPrimalstinctItems.BIPEDAL_WALKING_FRAME;
+        var frame = new ItemStack(item);
+        var body = new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/body"), 0);
+        check(!item.canEquip(frame, p, body), "Human cannot wear frame");
+        FormUtils._loadForm(p, RegPlayerForms.OCELOT_3, true);
+        var state = RegPrimalstinctComponent.PRIMALSTINCT.get(p);
+        state.awakenPrimalInstinct();
+        state.setValue(100);
+        PrimalPowerReconciler.reconcile(p);
+        check(item.canEquip(frame, p, body) && !item.canEquip(frame, p,
+                new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/cape"), 0)), "Feral body slot only");
+        var before = InventoryLockManager.ruleIfRestricted(p);
+        var chest = new ItemStack(Items.IRON_CHESTPLATE);
+        var chestSlot = p.playerScreenHandler.getSlot(6);
+        check(before.lockEquipment() && !chestSlot.canInsert(chest), "Bare feral cannot wear chestplate");
+        p.getInventory().setStack(0, frame.copy());
+        check(!WalkingFrame.active(p), "Held frame does not unlock armor");
+        p.getInventory().setStack(0, ItemStack.EMPTY);
+        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, frame);
+        WalkingFrame.tick(p);
+        check(WalkingFrame.active(p) && chestSlot.canInsert(chest), "Real body slot unlocks vanilla armor slot");
+        var worn = InventoryLockManager.ruleIfRestricted(p);
+        check(!worn.lockEquipment() && before.allowedMainSlots() == worn.allowedMainSlots()
+                && before.lockOffhand() == worn.lockOffhand() && before.allowedHotbarSlots() == worn.allowedHotbarSlots(),
+                "Frame unlocks equipment only");
+        var type = io.github.apace100.apoli.power.PowerTypeRegistry.get(new Identifier("shape-shifter-curse:form_disable_chest_armor"));
+        var holder = io.github.apace100.apoli.component.PowerHolderComponent.KEY.get(p);
+        var independent = new Identifier("test:independent");
+        holder.addPower(type, independent);
+        check(!chestSlot.canInsert(chest), "Independent grant of the same power still vetoes armor");
+        holder.removePower(type, independent);
+        p.playerTick();
+        int bareArmor = p.getArmor();
+        p.equipStack(EquipmentSlot.CHEST, chest);
+        p.playerTick();
+        check(p.getEquippedStack(EquipmentSlot.CHEST) == chest && p.getArmor() == bareArmor + 6,
+                "Iron chestplate grants six armor on top of innate protection");
+        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, ItemStack.EMPTY);
+        WalkingFrame.tick(p);
+        check(p.getEquippedStack(EquipmentSlot.CHEST).isEmpty() && !chestSlot.canInsert(chest)
+                && InventoryLockManager.ruleIfRestricted(p).lockEquipment(), "Unequip restores both gates");
+        // The cosmetic form has no ocelot equipment lock: exercise vanilla quick-move and right-click,
+        // then lose the exemption without removing the item from its accessory slot.
+        FormUtils.setForm(p, RegPlayerForms.BAT_3);
+        var feral = net.onixary.sscPrimalstinct.feral.RegFeralComponent.FERAL.get(p);
+        check(!item.canEquip(frame, p, body), "Unaltered bat has no frame exemption");
+        feral.start(RegPlayerForms.BAT_3.getFormID(),
+                net.onixary.sscPrimalstinct.feral.FeralProfiles.get(RegPlayerForms.BAT_3.getFormID()), false);
+        feral.applyMidpoint();
+        feral.finish();
+        check(item.canEquip(frame, p, body), "Feral presentation can wear frame");
+        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, frame);
+        WalkingFrame.tick(p);
+        p.getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+        p.playerScreenHandler.quickMove(p, 9);
+        check(p.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.IRON_CHESTPLATE), "Shift-click equips feral chest");
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.IRON_BOOTS));
+        Items.IRON_BOOTS.use(p.getWorld(), p, net.minecraft.util.Hand.MAIN_HAND);
+        check(p.getEquippedStack(EquipmentSlot.FEET).isOf(Items.IRON_BOOTS), "Right-click equips feral boots");
+        p.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        feral.clear();
+        WalkingFrame.tick(p);
+        check(!WalkingFrame.active(p) && !chestSlot.canInsert(chest)
+                && p.getEquippedStack(EquipmentSlot.CHEST).isEmpty() && p.getEquippedStack(EquipmentSlot.FEET).isEmpty()
+                && p.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET)
+                && AccessoryUtils.getEntitySlot(p, null, "chest", "body", 0).isOf(item),
+                "Cosmetic restore keeps the dormant frame and legal armor only");
+        SSCPrimalstinct.LOGGER.info("WALKING_FRAME_REGRESSION_PASSED");
     }
 
     private void checkSlots(MinecraftServer server) {

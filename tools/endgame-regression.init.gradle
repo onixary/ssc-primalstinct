@@ -1,5 +1,6 @@
 // ./gradlew runServer --offline --init-script tools/endgame-regression.init.gradle
 // Optional: -PsscRegressionRuntimeJar=path/to/a/server-compatible/ssc.jar
+// Add -PsscRegressionTrinketsJar=run/server/mods/trinkets-3.7.2.jar for the real body-slot/armor checks.
 // Runs only in build/endgame-regression-server; the test mod is never packaged in the addon.
 allprojects { p ->
     afterEvaluate {
@@ -29,6 +30,11 @@ allprojects { p ->
                     from runtimeJar
                     into runDir.dir('mods')
                     rename { 'shape-shifter-curse.jar' }
+                }
+                if (p.hasProperty('sscRegressionTrinketsJar')) {
+                    def trinkets = p.file(p.property('sscRegressionTrinketsJar'))
+                    if (!trinkets.isFile()) throw new GradleException("Missing Trinkets test jar: ${trinkets}")
+                    p.copy { from trinkets; into runDir.dir('mods') }
                 }
                 runDir.file('eula.txt').asFile.text = 'eula=true\n'
                 runDir.file('server.properties').asFile.text = '''server-ip=127.0.0.1

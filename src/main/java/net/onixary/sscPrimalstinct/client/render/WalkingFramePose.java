@@ -1,0 +1,82 @@
+package net.onixary.sscPrimalstinct.client.render;
+
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
+import net.onixary.shapeShifterCurseFabric.render.form_render.DefaultModelAnimationSystem;
+import org.joml.Quaternionf;
+import software.bernie.geckolib.cache.object.GeoBone;
+
+/** A view of the vanilla player's already animated joints for one SSC draw pass. */
+public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> player, DefaultModelAnimationSystem names, boolean rider) {
+    public static final String GAIT_MARKER = "ssc-primalstinct:walking_frame_gait";
+    private static final float RIDER_SCALE = 0.85f;
+    private static final float RIDER_LEG_SETBACK = 0.1f; // In the frame's local units, after suspending the rider.
+    private static final float RIDER_BODY_PITCH = (float)Math.toRadians(10);
+    private static final float CHEST_STRAP_Y = 20f / 16f; // Gecko model space, measured up from the footrests.
+
+    /** Scale the whole rider about the harness, including unbound bones and animated joint translations. */
+    public static void suspendRider(MatrixStack stack) {
+        stack.translate(0, CHEST_STRAP_Y * (1 - RIDER_SCALE), 0);
+        stack.scale(RIDER_SCALE, RIDER_SCALE, RIDER_SCALE);
+    }
+
+    public boolean isTailRoot(String boneName) {
+        if (names == null || names.tailChain == null) return false;
+        for (var chain : names.tailChain.chain) {
+            if (!chain.isEmpty() && boneName.equals(chain.get(0))) return true;
+        }
+        return false;
+    }
+
+    /** Pitch the tail back and up at its animated attachment point; descendants inherit this once. */
+    public static void liftTail(MatrixStack stack, GeoBone bone) {
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f),
+                (bone.getPivotX() - bone.getPosX()) / 16f,
+                (bone.getPivotY() + bone.getPosY()) / 16f,
+                (bone.getPivotZ() + bone.getPosZ()) / 16f);
+    }
+
+    public ModelPart joint(String name) {
+        if (names != null) {
+            if (name.equals(names.RM_HeadGeoBoneID)) return player.head;
+            if (name.equals(names.RM_BodyGeoBoneID)) return player.body;
+            if (name.equals(names.RM_LeftArmGeoBoneID)) return player.leftArm;
+            if (name.equals(names.RM_RightArmGeoBoneID)) return player.rightArm;
+            if (name.equals(names.RM_LeftLegGeoBoneID)) return player.leftLeg;
+            if (name.equals(names.RM_RightLegGeoBoneID)) return player.rightLeg;
+            return null;
+        }
+        return switch (name) {
+            case "bipedHead" -> player.head;
+            case "bipedBody" -> player.body;
+            case "bipedLeftArm" -> player.leftArm;
+            case "bipedRightArm" -> player.rightArm;
+            case "bipedLeftLeg" -> player.leftLeg;
+            case "bipedRightLeg" -> player.rightLeg;
+            default -> null;
+        };
+    }
+
+    /** Precede GeckoLib's normal bone draw with a rigid change of joint, never a mesh or GeoBone edit. */
+    public void align(MatrixStack stack, GeoBone bone, ModelPart target) {
+        // Start from model space even if this joint is nested inside another animated joint.
+        stack.peek().getPositionMatrix().set(root.getPositionMatrix());
+        stack.peek().getNormalMatrix().set(root.getNormalMatrix());
+        // SSC draws Gecko geometry from the feet in a basis rotated 180 degrees about X.
+        stack.translate(target.pivotX / 16f, (24 - target.pivotY) / 16f, -target.pivotZ / 16f);
+        if (rider && (target == player.leftLeg || target == player.rightLeg)) {
+            stack.translate(0, 0, -RIDER_LEG_SETBACK / RIDER_SCALE);
+        }
+        // The torso hangs below its pivot; positive local X swings the hips back and up.
+        float pitch = rider && target == player.body ? target.pitch + RIDER_BODY_PITCH : target.pitch;
+        var targetRotation = new Quaternionf().rotationZYX(-target.roll, -target.yaw, pitch);
+        var oldRotation = new Quaternionf().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX());
+        stack.multiply(targetRotation.mul(oldRotation.conjugate()));
+        // Cancel just the upcoming Gecko translation to the posed joint. Gecko still draws with
+        // its own bind pivot, cube offsets, scale, visibility and child transforms.
+        stack.translate((bone.getPosX() - bone.getPivotX()) / 16f,
+                (-bone.getPosY() - bone.getPivotY()) / 16f, (-bone.getPosZ() - bone.getPivotZ()) / 16f);
+    }
+}
