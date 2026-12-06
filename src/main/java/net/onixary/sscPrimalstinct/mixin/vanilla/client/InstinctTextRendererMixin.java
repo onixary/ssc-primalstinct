@@ -1,4 +1,6 @@
 package net.onixary.sscPrimalstinct.mixin.vanilla.client;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.text.Style;
 import net.minecraft.client.font.*;
 import net.minecraft.util.math.MathHelper;
@@ -17,9 +19,9 @@ public abstract class InstinctTextRendererMixin {
         primalstinct$original = codePoint;
         return primalstinct$seed == null ? style : style.withObfuscated(true);
     }
-    @Redirect(method = "accept", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/FontStorage;getObfuscatedGlyphRenderer(Lnet/minecraft/client/font/Glyph;)Lnet/minecraft/client/font/GlyphRenderer;"))
-    private GlyphRenderer primalstinct$stableGlyph(FontStorage font, Glyph glyph) {
-        if (primalstinct$seed == null) return font.getObfuscatedGlyphRenderer(glyph);
+    @WrapOperation(method = "accept", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/font/FontStorage;getObfuscatedGlyphRenderer(Lnet/minecraft/client/font/Glyph;)Lnet/minecraft/client/font/GlyphRenderer;"))
+    private GlyphRenderer primalstinct$stableGlyph(FontStorage font, Glyph glyph, Operation<GlyphRenderer> original) {
+        if (primalstinct$seed == null) return original.call(font, glyph);
         var candidates = ((FontStorageAccessor) font).primalstinct$charactersByWidth()
                 .get(MathHelper.ceil(glyph.getAdvance(false)));
         if (candidates == null || candidates.isEmpty()) return font.getGlyphRenderer(primalstinct$original);
