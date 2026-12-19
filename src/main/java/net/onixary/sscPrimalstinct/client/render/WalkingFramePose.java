@@ -1,18 +1,21 @@
 package net.onixary.sscPrimalstinct.client.render;
 
 import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.render.form_render.DefaultModelAnimationSystem;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
 
 /** A view of the vanilla player's already animated joints for one SSC draw pass. */
-public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> player, DefaultModelAnimationSystem names,
+public record WalkingFramePose(MatrixStack.Entry root, BipedEntityModel<?> player, DefaultModelAnimationSystem names,
                                boolean rider, GeoBone polecatBody) {
     public static final String GAIT_MARKER = "ssc-primalstinct:walking_frame_gait";
+    public static final Identifier POLECAT_FORM = new Identifier("shape-shifter-curse", "form_snow_fox_3_sub_marbled_polecat");
     private static final float RIDER_SCALE = 0.85f;
     private static final float RIDER_LEG_SETBACK = 0.1f; // In the frame's local units, after suspending the rider.
     private static final float RIDER_BODY_PITCH = (float)Math.toRadians(10);
@@ -43,6 +46,19 @@ public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> play
 
     public static boolean isPolecatMount(String name) {
         return name.equals("lowerBody") || name.equals("neckMount") || name.equals("tailMount");
+    }
+
+    /** SSC's equipment matrix already contains the entire animated neck-to-head chain, in pixels. */
+    public static void alignPolecatHead(Matrix4f head, BipedEntityModel<?> model, GeoBone chest, GeoBone neck) {
+        var draw = new MatrixStack();
+        draw.scale(16, 16, 16);
+        suspendRider(draw);
+        var pose = new WalkingFramePose(draw.peek(), model, null, true, chest);
+        draw.push();
+        pose.align(draw, neck, model.body);
+        // Apply the same pre-draw correction as the rider, converting SSC pixels to blocks.
+        draw.peek().getPositionMatrix().scale(1f / 16f).mul(head, head);
+        head.scale(1f / RIDER_SCALE); // Move the anchor, but keep the helmet's rotation basis unit length.
     }
 
     public ModelPart joint(String name) {

@@ -20,6 +20,7 @@
     "client.WalkingFrameBobbingMixin",
     "client.WalkingFrameFirstPersonMixin",
     "client.WalkingFrameGaitChannelsMixin",
+    "client.WalkingFrameHeadEquipmentMixin",
     "client.WalkingFrameHeldItemMixin",
     "client.WalkingFrameMouthItemMixin",
     "client.WalkingFrameRenderMixin",

@@ -4,6 +4,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.Test;
@@ -149,6 +150,26 @@ public class WalkingFramePoseTest {
         assertNull(pose.joint("neck_0"));
         assertNull(pose.joint("ik_head"));
         assertNull(pose.joint("tail_0"));
+    }
+
+    @Test public void polecatHelmetTracksTheRecessedNeckWhileCrouchingWithoutScalingItsLookRotation() {
+        var player = biped();
+        player.body.setPivot(0, 3.2f, -1);
+        player.body.setAngles(.5f, -.2f, 0);
+        var chest = new GeoBone(null, "bipedBody", false, null, false, false);
+        chest.setPivotY(24);
+        var neck = new GeoBone(null, "neckMount", false, null, false, false);
+        neck.setPivotY(24);
+        neck.setPosY(10); neck.setRotX(.4f); // Residual mount pose during an SSC crossfade.
+        var look = new Quaternionf().rotationZYX(.1f, -.5f, .3f);
+        var helmet = new Matrix4f().translation(0, 34, 0).rotateX(.4f).translate(0, 6.3f, 4).rotate(look);
+        WalkingFramePose.alignPolecatHead(helmet, player, chest, neck);
+
+        var anchor = new Vector3f(0, 24 - 3.2f - 2 + 6.3f, 1 + 4);
+        anchor.sub(0, 20, 0).mul(.85f).add(0, 20, 0);
+        assertEquals(0, anchor.distance(helmet.getTranslation(new Vector3f())), 1e-5f);
+        var forward = new Vector3f(0, 0, 1);
+        assertEquals(0, new Vector3f(forward).rotate(look).distance(forward.mulDirection(helmet)), 1e-6f);
     }
 
     @Test public void onlyTheRiderFloatsAboveTheFootrests() {

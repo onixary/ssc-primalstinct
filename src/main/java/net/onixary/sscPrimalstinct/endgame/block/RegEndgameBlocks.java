@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * 眷属实现03：终局方块与方块物品注册。
- * 方块物品进入本模组创造标签页（创造管理仍可放置/移除；生存侧仪式核心按建议规则抗破坏）。
+ * 传送门门面保留物品注册以兼容已有存档，但不加入创造标签页。
  * 命名沿用白板：primal_pedestal / primal_energy_wire / primal_altar / spent_primal_altar /
  * primal_portal_frame / primal_portal / primal_conversion_platform。
  */
@@ -46,7 +46,9 @@ public final class RegEndgameBlocks {
         Registry.register(Registries.BLOCK, id, block);
         BlockItem item = new EndgameGeoBlockItem(block, new Item.Settings());
         Registry.register(Registries.ITEM, id, item);
-        GROUP_ITEMS.add(item);
+        if (!(block instanceof PrimalPortalBlock)) {
+            GROUP_ITEMS.add(item);
+        }
         return block;
     }
 
