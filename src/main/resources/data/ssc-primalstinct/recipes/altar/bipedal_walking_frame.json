@@ -1,0 +1,18 @@
+{
+  "type": "shape-shifter-curse:altar_shaped",
+  "pattern": [
+    "CPC",
+    "GBG",
+    "I I"
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "P": { "item": "shape-shifter-curse:glint_prism" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "B": { "item": "minecraft:iron_block" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": { "item": "ssc-primalstinct:bipedal_walking_frame", "count": 1 },
+  "time": 200,
+  "fuel_cost": 16
+}
