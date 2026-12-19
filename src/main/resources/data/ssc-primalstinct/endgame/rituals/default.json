@@ -4,44 +4,39 @@
   "structure_id": "ssc-primalstinct:primal_altar",
   "offerings": [
     {
-      "item": "minecraft:rotten_flesh",
-      "count": 1,
-      "weight": 10
-    },
-    {
       "item": "minecraft:bone",
       "count": 1,
-      "weight": 10
-    },
-    {
-      "item": "minecraft:string",
-      "count": 1,
-      "weight": 8
+      "weight": 2
     },
     {
       "item": "minecraft:spider_eye",
       "count": 1,
-      "weight": 6
+      "weight": 8
     },
     {
       "item": "minecraft:gunpowder",
       "count": 1,
-      "weight": 6
-    },
-    {
-      "item": "minecraft:slime_ball",
-      "count": 1,
-      "weight": 5
+      "weight": 10
     },
     {
       "item": "minecraft:feather",
       "count": 1,
-      "weight": 8
+      "weight": 6
     },
     {
-      "item": "minecraft:leather",
+      "item": "minecraft:amethyst_block",
       "count": 1,
-      "weight": 6
+      "weight": 4
+    },
+    {
+      "item": "minecraft:magma_block",
+      "count": 1,
+      "weight": 7
+    },
+    {
+      "item": "minecraft:glow_ink_sac",
+      "count": 1,
+      "weight": 4
     }
   ],
   "remnant_drop_chance": 0.5,
