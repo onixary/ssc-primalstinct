@@ -89,7 +89,8 @@ public final class SSCAdapter {
      * 供早期联调用：确认 SSC 主类可用（不应抛出 NoClassDefFoundError，因为 fabric.mod.json 已硬依赖）。
      */
     public static String sscVersionTag() {
-        return "SSC " + ShapeShifterCurseFabric.MOD_ID + " (project 1.10.0 baseline)";
+        var metadata = FabricLoader.getInstance().getModContainer(ShapeShifterCurseFabric.MOD_ID).orElseThrow().getMetadata();
+        return "SSC " + metadata.getId() + " " + metadata.getVersion().getFriendlyString();
     }
 
     /**

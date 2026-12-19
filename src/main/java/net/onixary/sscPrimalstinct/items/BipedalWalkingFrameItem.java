@@ -9,6 +9,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
+import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import net.onixary.sscPrimalstinct.feral.WalkingFrame;
 import java.util.List;
 
@@ -18,7 +19,7 @@ public final class BipedalWalkingFrameItem extends AccessoryItem {
     @Override public boolean canEquip(ItemStack stack, LivingEntity owner, SlotData slot) {
         return owner instanceof PlayerEntity player && WalkingFrame.isFeral(player)
                 && switch (slot.slot().toString()) {
-                    case "trinket:chest/body", "curios:body", "accessories:body" -> true;
+                    case "trinket:chest/cape", "curios:back", "accessories:cape" -> true;
                     default -> false;
                 };
     }
@@ -28,6 +29,14 @@ public final class BipedalWalkingFrameItem extends AccessoryItem {
     }
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
-        lines.add(Text.translatable("tooltip.ssc-primalstinct.bipedal_walking_frame").formatted(Formatting.GRAY));
+        String slotKey = switch (AccessoryUtils.nowAccessoryModID) {
+            case "curios" -> "curios.identifier.back";
+            case "accessories" -> "accessories.slot.cape";
+            case "trinkets" -> "trinkets.slot.chest.cape";
+            default -> null;
+        };
+        var tooltip = slotKey == null ? Text.translatable("tooltip.ssc-primalstinct.bipedal_walking_frame.no_slot")
+                : Text.translatable("tooltip.ssc-primalstinct.bipedal_walking_frame", Text.translatable(slotKey));
+        lines.add(tooltip.formatted(Formatting.GRAY));
     }
 }

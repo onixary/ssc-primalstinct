@@ -4,7 +4,7 @@
 
 - `FormTextureUtils.getPlayerForm_Render`, RETURN, `remap = false`: per-player presentation view with FERAL body type and configured animation controller; never changes the real player form. SSC mouth items, held-item hiding, pose and other render consumers use this entry point. Explicit preview overrides remain respected.
 - `FormRenderUtils.getPlayerAllFormRenderer`, HEAD: use the presentation model layer when active, enabling optional model replacement without an Origins change. Client only.
-- `TransformingController.isEnabled/getAnimation`, HEAD: play SSC normal→feral / feral→normal animation for the synchronized cosmetic transition. Client only.
+- `TransformingController.isEnabled/getAnimation`, HEAD, client only: while the cosmetic transition is active, resolve SSC's full `player_on_transform_normal_to_feral` or `player_on_transform_feral_to_normal` clip by ID. The two private holders were removed in SSC 1.10.2. Leave real transformations to SSC's own controller, including its separate before/after phases.
 - Regression: both whitelist forms retain FormID, ability instances, perk tree while render body type changes; restoration and real form changes clear the presentation. Persisted state and recipes are checked in the server test mod. Client visuals require in-game QA.
 
 ## FormAttunerBlockMixin / PrimalPerkScreenMixin

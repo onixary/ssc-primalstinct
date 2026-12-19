@@ -19,10 +19,12 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.network.SpawnLocating;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -465,17 +467,22 @@ public final class EndgameRegressionChecks implements ModInitializer {
             check(!state.active(), "Returning from a subform does not reactivate old feral state");
             FormUtils.setForm(player, RegPlayerForms.BAT_2);
             check(!net.onixary.sscPrimalstinct.feral.FeralService.start(player, false), "Non-permanent form is ineligible");
-            for (String item : new String[]{"feral_crystal", "restoration_dust"}) {
-                var recipe = server.getRecipeManager().get(new Identifier("ssc-primalstinct", "altar/" + item)).orElseThrow();
-                check(recipe instanceof net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe, "Recipe loads as an SSC altar recipe");
-                var altarRecipe = (net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe) recipe;
-                check(altarRecipe.totalFuelUsage() == 4 * 800, "Recipe consumes exactly four moondust fuel units");
-                check(recipe.getIngredients().size() == 3 && recipe.getOutput(server.getRegistryManager()).getCount() == 1,
-                        "Recipe has three ingredients and one output");
-            }
+            checkAltarRecipe(server, "altar/feral_crystal", 4);
+            checkAltarRecipe(server, "altar/restoration_dust", 4);
+            checkAltarRecipe(server, "primal_instinct_fang", 2);
         } finally {
             properties.setTime(previousTime);
         }
+    }
+
+    private void checkAltarRecipe(MinecraftServer server, String path, int moondust) {
+        var recipe = server.getRecipeManager().get(new Identifier("ssc-primalstinct", path)).orElseThrow();
+        check(recipe instanceof net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe, path + " loads as an SSC altar recipe");
+        var altar = (net.onixary.shapeShifterCurseFabric.recipes.altar.AltarRecipe) recipe;
+        check(altar.recipeTime() == 200 && altar.totalFuelUsage() == moondust * 800,
+                path + " consumes " + moondust + " moondust over 200 ticks");
+        check(recipe.getIngredients().size() == 3 && recipe.getOutput(server.getRegistryManager()).getCount() == 1,
+                path + " has three ingredients and one output");
     }
 
     private void checkPortal(ServerWorld world) throws Exception {
@@ -540,15 +547,25 @@ public final class EndgameRegressionChecks implements ModInitializer {
         var p = player(server, "FrameWearer");
         var item = (BipedalWalkingFrameItem) RegPrimalstinctItems.BIPEDAL_WALKING_FRAME;
         var frame = new ItemStack(item);
-        var body = new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/body"), 0);
-        check(!item.canEquip(frame, p, body), "Human cannot wear frame");
+        var cape = new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/cape"), 0);
+        check(!item.canEquip(frame, p, cape), "Human cannot wear frame");
         FormUtils._loadForm(p, RegPlayerForms.OCELOT_3, true);
         var state = RegPrimalstinctComponent.PRIMALSTINCT.get(p);
         state.awakenPrimalInstinct();
         state.setValue(100);
         PrimalPowerReconciler.reconcile(p);
-        check(item.canEquip(frame, p, body) && !item.canEquip(frame, p,
-                new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/cape"), 0)), "Feral body slot only");
+        check(item.canEquip(frame, p, cape) && !item.canEquip(frame, p,
+                new BipedalWalkingFrameItem.SlotData(new Identifier("trinket:chest/body"), 0)), "Feral uses Cape, not the old Trinkets Body slot");
+        check(frame.isIn(net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.ITEM,
+                new Identifier("trinkets:chest/cape"))), "Cape slot tag accepts the walking frame");
+        for (String id : java.util.List.of("accessories:cape", "curios:back")) {
+            var slot = new Identifier(id);
+            check(frame.isIn(net.minecraft.registry.tag.TagKey.of(net.minecraft.registry.RegistryKeys.ITEM, slot))
+                    && item.canEquip(frame, p, new BipedalWalkingFrameItem.SlotData(slot, 0)),
+                    "Shared slot accepts the walking frame: " + id);
+            check(!item.canEquip(frame, p, new BipedalWalkingFrameItem.SlotData(new Identifier(slot.getNamespace(), "body"), 0)),
+                    "Old Body slot no longer accepts the walking frame: " + id);
+        }
         var before = InventoryLockManager.ruleIfRestricted(p);
         var chest = new ItemStack(Items.IRON_CHESTPLATE);
         var chestSlot = p.playerScreenHandler.getSlot(6);
@@ -556,9 +573,9 @@ public final class EndgameRegressionChecks implements ModInitializer {
         p.getInventory().setStack(0, frame.copy());
         check(!WalkingFrame.active(p), "Held frame does not unlock armor");
         p.getInventory().setStack(0, ItemStack.EMPTY);
-        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, frame);
+        AccessoryUtils.setEntitySlot(p, null, "chest", "cape", 0, frame);
         WalkingFrame.tick(p);
-        check(WalkingFrame.active(p) && chestSlot.canInsert(chest), "Real body slot unlocks vanilla armor slot");
+        check(WalkingFrame.active(p) && chestSlot.canInsert(chest), "Real cape slot unlocks vanilla armor slot");
         var worn = InventoryLockManager.ruleIfRestricted(p);
         check(!worn.lockEquipment() && before.allowedMainSlots() == worn.allowedMainSlots()
                 && before.lockOffhand() == worn.lockOffhand() && before.allowedHotbarSlots() == worn.allowedHotbarSlots(),
@@ -575,7 +592,7 @@ public final class EndgameRegressionChecks implements ModInitializer {
         p.playerTick();
         check(p.getEquippedStack(EquipmentSlot.CHEST) == chest && p.getArmor() == bareArmor + 6,
                 "Iron chestplate grants six armor on top of innate protection");
-        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, ItemStack.EMPTY);
+        AccessoryUtils.setEntitySlot(p, null, "chest", "cape", 0, ItemStack.EMPTY);
         WalkingFrame.tick(p);
         check(p.getEquippedStack(EquipmentSlot.CHEST).isEmpty() && !chestSlot.canInsert(chest)
                 && InventoryLockManager.ruleIfRestricted(p).lockEquipment(), "Unequip restores both gates");
@@ -583,13 +600,13 @@ public final class EndgameRegressionChecks implements ModInitializer {
         // then lose the exemption without removing the item from its accessory slot.
         FormUtils.setForm(p, RegPlayerForms.BAT_3);
         var feral = net.onixary.sscPrimalstinct.feral.RegFeralComponent.FERAL.get(p);
-        check(!item.canEquip(frame, p, body), "Unaltered bat has no frame exemption");
+        check(!item.canEquip(frame, p, cape), "Unaltered bat has no frame exemption");
         feral.start(RegPlayerForms.BAT_3.getFormID(),
                 net.onixary.sscPrimalstinct.feral.FeralProfiles.get(RegPlayerForms.BAT_3.getFormID()), false);
         feral.applyMidpoint();
         feral.finish();
-        check(item.canEquip(frame, p, body), "Feral presentation can wear frame");
-        AccessoryUtils.setEntitySlot(p, null, "chest", "body", 0, frame);
+        check(item.canEquip(frame, p, cape), "Feral presentation can wear frame");
+        AccessoryUtils.setEntitySlot(p, null, "chest", "cape", 0, frame);
         WalkingFrame.tick(p);
         p.getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
         p.playerScreenHandler.quickMove(p, 9);
@@ -603,7 +620,7 @@ public final class EndgameRegressionChecks implements ModInitializer {
         check(!WalkingFrame.active(p) && !chestSlot.canInsert(chest)
                 && p.getEquippedStack(EquipmentSlot.CHEST).isEmpty() && p.getEquippedStack(EquipmentSlot.FEET).isEmpty()
                 && p.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.IRON_HELMET)
-                && AccessoryUtils.getEntitySlot(p, null, "chest", "body", 0).isOf(item),
+                && AccessoryUtils.getEntitySlot(p, null, "chest", "cape", 0).isOf(item),
                 "Cosmetic restore keeps the dormant frame and legal armor only");
         SSCPrimalstinct.LOGGER.info("WALKING_FRAME_REGRESSION_PASSED");
     }
@@ -693,7 +710,10 @@ public final class EndgameRegressionChecks implements ModInitializer {
 
         world.setBlockState(bed, Blocks.AIR.getDefaultState());
         goBack.invoke(null, a);
-        check(a.getServerWorld() == world && a.getBlockPos().isWithinDistance(world.getSpawnPos(), 32), "Destroyed bed falls back to world spawn");
+        // The snowy altar fixture raises the spawn chunk surface well above the saved spawn Y.
+        var surface = SpawnLocating.findServerSpawnPoint(world, new ChunkPos(world.getSpawnPos()));
+        check(a.getServerWorld() == world && a.getBlockPos().equals(surface),
+                "Destroyed bed falls back to the spawn surface: expected " + surface + ", got " + a.getBlockPos());
         BlockPos normal = new BlockPos(64, 110, 32);
         platform(world, normal);
         RegEndgameComponent.ENDGAME.get(a).setReturnAnchor(new EndgamePlayerComponent.ReturnAnchor(

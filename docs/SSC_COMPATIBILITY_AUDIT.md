@@ -1,4 +1,14 @@
-# SSC 兼容性检查（2026-10-24）
+# SSC 兼容性检查
+
+## 1.10.2（2026-12-18）
+
+开发和服务端回归默认使用相邻 SSC 工程的 `shape-shifter-curse-fabric-1.10.2.jar`。切换版本时也要替换 `run/client/mods` 和 `run/server/mods` 中的 SSC；每处只启用一个版本。CI 的 `use_precompile_ssc=true` 仍用仓库内的 1.10.0 检查最低版本编译兼容性。
+
+- 客户端：1.10.2 改用分段变形控制器，移除了原有两个私有动画字段。附属改按资源 ID 播放完整野性化和复原动画。实测打包后的附属与 SSC 1.10.2、Trinkets、FirstPerson 同时加载：蝙蝠野性化和复原期间真实形态不变；再从蝙蝠变为豹猫时，SSC 依次播放 `normal_before` 和 `feral_after`。蝙蝠野性化发光贴图的帧尺寸与 128×64 贴图一致。
+- 祭坛：SSC 按每刻的 `fuel_cost` 计费。三种配方均为 200 tick，野性结晶和复原粉尘各消耗 4 月尘（16 × 200），原始本能之牙消耗 2 月尘（8 × 200）。
+- 回归：`./gradlew build runServer --offline --init-script tools/endgame-regression.init.gradle -PsscRegressionTrinketsJar=run/server/mods/trinkets-3.7.2.jar`。53 项单元测试和 263 项服务端检查通过，包含披风槽、形态切换、能力重建和配方消耗。
+
+# 历史检查（2026-10-24）
 
 基线：相邻 `shape-shifter-curse-fabric` 仓库提交 `86d75e58`，版本仍为 1.10.0。重新执行主项目 `gradlew remapJar --offline` 后，以生成的 jar 编译和运行附属。原有 build/libs 基线是 10 月 7 日产物，单看版本号无法判断是否包含当前接口。
 

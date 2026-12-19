@@ -1,8 +1,0 @@
-{
-  "icon": "ssc-primalstinct:gui/slots/body",
-  "order": 0,
-  "amount": 1,
-  "validator_predicates": [
-    "trinkets:tag"
-  ]
-}

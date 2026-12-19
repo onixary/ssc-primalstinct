@@ -1,6 +1,6 @@
 // ./gradlew runServer --offline --init-script tools/endgame-regression.init.gradle
 // Optional: -PsscRegressionRuntimeJar=path/to/a/server-compatible/ssc.jar
-// Add -PsscRegressionTrinketsJar=run/server/mods/trinkets-3.7.2.jar for the real body-slot/armor checks.
+// Add -PsscRegressionTrinketsJar=run/server/mods/trinkets-3.7.2.jar for the real cape-slot/armor checks.
 // Runs only in build/endgame-regression-server; the test mod is never packaged in the addon.
 allprojects { p ->
     afterEvaluate {

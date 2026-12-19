@@ -36,7 +36,9 @@ public final class WalkingFrame {
 
     public static boolean active(PlayerEntity player) {
         if (!isFeral(player)) return false;
-        var stacks = AccessoryUtils.getEntitySlot(player, null, "chest", "body");
+        // SSC maps its cape item tag to Curios Back; both other backends call the slot Cape.
+        String slot = "curios".equals(AccessoryUtils.nowAccessoryModID) ? "back" : "cape";
+        var stacks = AccessoryUtils.getEntitySlot(player, null, "chest", slot);
         return stacks != null && stacks.stream().anyMatch(s -> s != null && s.isOf(RegPrimalstinctItems.BIPEDAL_WALKING_FRAME));
     }
 
