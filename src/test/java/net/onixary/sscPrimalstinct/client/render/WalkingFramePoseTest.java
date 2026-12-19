@@ -11,6 +11,8 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.util.RenderUtils;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
 public class WalkingFramePoseTest {
     private static PlayerEntityModel<?> biped() {
@@ -43,7 +45,7 @@ public class WalkingFramePoseTest {
         draw.push();
         if (rider) WalkingFramePose.suspendRider(draw);
         MatrixStack.Entry root = draw.peek();
-        WalkingFramePose pose = new WalkingFramePose(root, player, null, rider);
+        WalkingFramePose pose = new WalkingFramePose(root, player, null, rider, null);
         ModelPart target = pose.joint(jointName);
         target.setPivot(5.4f, 4.1f, -2.8f);
         target.setAngles(.8f, -.5f, .3f);
@@ -84,7 +86,7 @@ public class WalkingFramePoseTest {
         bone.setPivotY(17); bone.setPosZ(-2); bone.setRotX(.6f);
         for (boolean rider : new boolean[]{true, false}) {
             var draw = new MatrixStack();
-            var pose = new WalkingFramePose(draw.peek(), player, null, rider);
+            var pose = new WalkingFramePose(draw.peek(), player, null, rider, null);
             draw.push();
             pose.align(draw, bone, pose.joint(bone.getName()));
             RenderUtils.prepMatrixForBone(draw, bone);
@@ -99,6 +101,54 @@ public class WalkingFramePoseTest {
         }
         assertEquals(.4f, player.body.pitch, 0);
         assertEquals(.6f, bone.getRotX(), 0);
+    }
+
+    @Test public void polecatMountsFollowTheChestWithOnlyTheNeckRecessedDespiteFeralAnimation() {
+        var player = biped();
+        player.body.setPivot(0, 3, -2);
+        player.body.setAngles(.5f, -.2f, .1f);
+        var draw = new MatrixStack();
+        WalkingFramePose.suspendRider(draw);
+        var chest = new GeoBone(null, "bipedBody", false, null, false, false);
+        chest.setPivotY(24);
+        var waist = new GeoBone(null, "lowerBody", false, null, false, false);
+        waist.setPivotY(14);
+        var tail = new GeoBone(waist, "tailMount", false, null, false, false);
+        tail.setPivotY(6.3f); tail.setPivotZ(-.8f);
+        var neck = new GeoBone(null, "neckMount", false, null, false, false);
+        neck.setPivotY(24);
+        var pose = new WalkingFramePose(draw.peek(), player, null, true, chest);
+        var other = new WalkingFramePose(draw.peek(), player, null, true, null);
+        draw.push();
+        pose.align(draw, chest, player.body);
+        RenderUtils.prepMatrixForBone(draw, chest);
+        var torso = draw.peek().getPositionMatrix();
+        for (var bone : new GeoBone[]{waist, tail, neck}) {
+            assertNull(other.joint(bone.getName()));
+            assertSame(player.body, pose.joint(bone.getName()));
+            bone.setPosX(-1); bone.setPosY(10); bone.setPosZ(3);
+            bone.setRotX((float)Math.PI / 2); bone.setRotY(.4f); bone.setRotZ(-.1f);
+            draw.push();
+            pose.align(draw, bone, pose.joint(bone.getName()));
+            RenderUtils.prepMatrixForBone(draw, bone);
+            var matrix = draw.peek().getPositionMatrix();
+            var pivot = new Vector3f(bone.getPivotX(), bone.getPivotY(), bone.getPivotZ()).div(16);
+            var expectedPivot = new Vector3f(pivot).mulPosition(torso);
+            if (bone == neck) expectedPivot.y -= 2f / 16f * .85f;
+            assertEquals(bone.getName(), 0, expectedPivot.distance(pivot.mulPosition(matrix)), 1e-6f);
+            // The neck stays level while crouching; only its descendants supply look rotation.
+            var orientation = bone == neck ? pose.root().getPositionMatrix() : torso;
+            var expectedUp = new Vector3f(0, 1, 0).mulDirection(orientation);
+            var expectedFront = new Vector3f(0, 0, 1).mulDirection(orientation);
+            assertEquals(bone.getName(), 0, expectedUp.distance(new Vector3f(0, 1, 0).mulDirection(matrix)), 1e-6f);
+            assertEquals(bone.getName(), 0, expectedFront.distance(new Vector3f(0, 0, 1).mulDirection(matrix)), 1e-6f);
+            assertEquals(10f, bone.getPosY(), 0);
+            draw.pop();
+        }
+        draw.pop();
+        assertNull(pose.joint("neck_0"));
+        assertNull(pose.joint("ik_head"));
+        assertNull(pose.joint("tail_0"));
     }
 
     @Test public void onlyTheRiderFloatsAboveTheFootrests() {

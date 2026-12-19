@@ -6,14 +6,17 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.render.form_render.DefaultModelAnimationSystem;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.GeoBone;
 
 /** A view of the vanilla player's already animated joints for one SSC draw pass. */
-public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> player, DefaultModelAnimationSystem names, boolean rider) {
+public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> player, DefaultModelAnimationSystem names,
+                               boolean rider, GeoBone polecatBody) {
     public static final String GAIT_MARKER = "ssc-primalstinct:walking_frame_gait";
     private static final float RIDER_SCALE = 0.85f;
     private static final float RIDER_LEG_SETBACK = 0.1f; // In the frame's local units, after suspending the rider.
     private static final float RIDER_BODY_PITCH = (float)Math.toRadians(10);
+    private static final float POLECAT_NECK_INSET = 2f / 16f; // Two model pixels before rider scaling.
     private static final float CHEST_STRAP_Y = 20f / 16f; // Gecko model space, measured up from the footrests.
 
     /** Scale the whole rider about the harness, including unbound bones and animated joint translations. */
@@ -38,7 +41,12 @@ public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> play
                 (bone.getPivotZ() + bone.getPosZ()) / 16f);
     }
 
+    public static boolean isPolecatMount(String name) {
+        return name.equals("lowerBody") || name.equals("neckMount") || name.equals("tailMount");
+    }
+
     public ModelPart joint(String name) {
+        if (rider && polecatBody != null && isPolecatMount(name)) return player.body;
         if (names != null) {
             if (name.equals(names.RM_HeadGeoBoneID)) return player.head;
             if (name.equals(names.RM_BodyGeoBoneID)) return player.body;
@@ -72,6 +80,19 @@ public record WalkingFramePose(MatrixStack.Entry root, PlayerEntityModel<?> play
         // The torso hangs below its pivot; positive local X swings the hips back and up.
         float pitch = rider && target == player.body ? target.pitch + RIDER_BODY_PITCH : target.pitch;
         var targetRotation = new Quaternionf().rotationZYX(-target.roll, -target.yaw, pitch);
+        if (rider && polecatBody != null && target == player.body && bone != polecatBody) {
+            // SSC animates the polecat's waist and mounts independently. Rebuild each from the
+            // chest in bind space so the waist stays below it, even during gait crossfades.
+            var offset = new Vector3f(bone.getPivotX() - polecatBody.getPivotX(),
+                    bone.getPivotY() - polecatBody.getPivotY(), bone.getPivotZ() - polecatBody.getPivotZ());
+            offset.rotate(targetRotation).div(16);
+            stack.translate(offset.x, offset.y, offset.z);
+            if (bone.getName().equals("neckMount")) {
+                // Seat the neck inside the chest without tipping the look chain when crouching.
+                stack.translate(0, -POLECAT_NECK_INSET, 0);
+                targetRotation.identity();
+            }
+        }
         var oldRotation = new Quaternionf().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX());
         stack.multiply(targetRotation.mul(oldRotation.conjugate()));
         // Cancel just the upcoming Gecko translation to the posed joint. Gecko still draws with

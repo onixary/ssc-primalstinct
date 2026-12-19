@@ -29,6 +29,7 @@ import software.bernie.geckolib.renderer.GeoObjectRenderer;
 public abstract class WalkingFrameRenderMixin extends GeoObjectRenderer<FormAnimatable> {
     @Unique private static final Identifier FRAME_MODEL = new Identifier("ssc-primalstinct", "geo/equipment/bipedal_walking_frame.geo.json");
     @Unique private static final Identifier FRAME_TEXTURE = new Identifier("ssc-primalstinct", "textures/equipment/bipedal_walking_frame.png");
+    @Unique private static final Identifier POLECAT_FORM = new Identifier("shape-shifter-curse", "form_snow_fox_3_sub_marbled_polecat");
     @Shadow public FormModel realModel;
     @Unique private WalkingFramePose primalstinct$pose;
 
@@ -50,8 +51,10 @@ public abstract class WalkingFrameRenderMixin extends GeoObjectRenderer<FormAnim
             stack.push();
             try {
                 WalkingFramePose.suspendRider(stack);
-                primalstinct$pose = new WalkingFramePose(stack.peek(), biped,
-                        realModel.AnimationSystem instanceof DefaultModelAnimationSystem names ? names : null, true);
+                var names = realModel.AnimationSystem instanceof DefaultModelAnimationSystem system ? system : null;
+                var polecatBody = POLECAT_FORM.equals(realModel.Form)
+                        ? realModel.getCachedGeoBone(names == null ? "bipedBody" : names.RM_BodyGeoBoneID) : null;
+                primalstinct$pose = new WalkingFramePose(stack.peek(), biped, names, true, polecatBody);
                 super.actuallyRender(stack, form, model, layer, providers, vertices, rerender, tick, light, overlay, r, g, b, a);
             } finally {
                 stack.pop();
@@ -68,7 +71,7 @@ public abstract class WalkingFrameRenderMixin extends GeoObjectRenderer<FormAnim
             if (forms.isEmpty() || forms.get(0) != (Object)this) return;
             var frame = GeckoLibCache.getBakedModels().get(FRAME_MODEL);
             if (frame == null) return;
-            primalstinct$pose = new WalkingFramePose(stack.peek(), biped, null, false);
+            primalstinct$pose = new WalkingFramePose(stack.peek(), biped, null, false, null);
             var buffer = providers.getBuffer(frameLayer);
             for (var bone : frame.topLevelBones()) {
                 renderRecursively(stack, form, bone, frameLayer, providers, buffer, true, tick, light, overlay, r, g, b, a);

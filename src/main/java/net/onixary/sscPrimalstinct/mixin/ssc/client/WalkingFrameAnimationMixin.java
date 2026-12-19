@@ -7,8 +7,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.player_animation.AnimationHolder;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AbstractAnimStateController;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
-import net.onixary.sscPrimalstinct.feral.WalkingFrame;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.sscPrimalstinct.client.render.WalkingFramePose;
+import net.onixary.sscPrimalstinct.feral.WalkingFrame;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,10 +30,11 @@ public abstract class WalkingFrameAnimationMixin {
         if (gait == null || gait.getAnimation() == null || !WalkingFrame.active(player)) return gait;
         // SSC compares clips by identity. Keep this copy stable between ticks and never tag the shared asset.
         var source = gait.getAnimation();
-        if (source != primalstinct$source) {
+        var form = FormUtils.getPlayerForm(player).getFormID();
+        if (source != primalstinct$source || !form.equals(primalstinct$framed.extraData.get(WalkingFramePose.GAIT_MARKER))) {
             primalstinct$source = source;
             var copy = source.mutableCopy();
-            copy.extraData.put(WalkingFramePose.GAIT_MARKER, true);
+            copy.extraData.put(WalkingFramePose.GAIT_MARKER, form);
             primalstinct$framed = copy.build();
         }
         var framed = new AnimationHolder(primalstinct$framed, true, gait.getSpeed(), gait.getFade());
